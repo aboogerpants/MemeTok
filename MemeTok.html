@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memetok</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070709'/%3E%3Cpath d='M6 24 L16 6 L26 24 L21 24 L16 14 L11 24 Z' fill='%23ff3d7f'/%3E%3C/svg%3E">
+<style>
+:root, [data-theme="dark"] {
+  --bg:#070709; --elev:#18181f; --border:#2a2a34; --fg:#f4f4f6; --muted:#8d8d9a; --accent:#ff3d7f;
+}
+[data-theme="light"] {
+  --bg:#f6f6f8; --elev:#fff; --border:#e4e4ea; --fg:#121218; --muted:#5e5e6b; --accent:#e11d63;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--bg); color:var(--fg); font-family:system-ui,-apple-system,sans-serif; }
+button, [role="button"] { cursor:pointer; }
+.layout { display:flex; max-width:1100px; margin:0 auto; min-height:100vh; }
+.sidebar { width:220px; padding:16px 12px; position:sticky; top:0; height:100vh; }
+.logo { font-weight:700; font-size:1.25rem; padding:8px 12px 20px; }
+.logo span { color:var(--accent); }
+.nav-item { display:flex; align-items:center; gap:12px; padding:12px 16px; border-radius:9999px; font-size:1rem; }
+.nav-item:hover, .nav-item.active { background:var(--elev); }
+.nav-item .icon { width:22px; text-align:center; }
+.post-btn { width:100%; margin-top:12px; background:var(--accent); color:#fff; border:none; border-radius:9999px; padding:12px; font-weight:700; font-size:1rem; }
+.main { flex:1; max-width:600px; border-left:1px solid var(--border); border-right:1px solid var(--border); height:100vh; display:flex; flex-direction:column; }
+.header { background:color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--border); padding:12px 16px; z-index:5; flex-shrink:0; }
+#feed { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+#feed.snap { scroll-snap-type:y mandatory; background:#000; }
+#feed.snap .tt { scroll-snap-align:start; scroll-snap-stop:always; height:100%; min-height:100%; position:relative; background:#000; flex:none; }
+#feed.snap .tt img, #feed.snap .tt video { width:100%; height:100%; object-fit:contain; background:#000; }
+#feed.snap .tt .info { position:absolute; left:0; right:70px; bottom:16px; padding:12px 16px; color:#fff; text-shadow:0 1px 4px #000; }
+#feed.snap .tt .info .who { font-weight:700; font-size:.9rem; }
+#feed.snap .tt .info .cap { margin-top:4px; font-size:.9rem; }
+#feed.snap .tt .side { position:absolute; right:10px; bottom:24px; display:flex; flex-direction:column; gap:14px; }
+#feed.snap .tt .side button { width:46px; height:46px; border-radius:50%; border:none; background:rgba(0,0,0,.45); color:#fff; font-size:1.1rem; }
+#feed.snap .tt .side button.on { color:#ff3d7f; }
+.header h2 { margin:0 0 10px; font-size:1.15rem; }
+.tabs { display:flex; gap:8px; flex-wrap:wrap; }
+.tab { padding:6px 14px; border-radius:9999px; font-size:.85rem; background:var(--elev); color:var(--muted); border:none; }
+.tab.active { background:var(--fg); color:var(--bg); font-weight:600; }
+.right { width:280px; padding:16px; position:sticky; top:0; height:100vh; }
+.search { background:var(--elev); border-radius:9999px; padding:10px 16px; margin-bottom:16px; }
+.search input { width:100%; background:transparent; border:none; color:var(--fg); outline:none; font-size:.95rem; }
+.trends { background:var(--elev); border-radius:16px; padding:12px 0; }
+.trends h3 { margin:0 16px 8px; font-size:1.05rem; }
+.trend { padding:10px 16px; cursor:pointer; }
+.trend:hover { background:color-mix(in srgb, var(--fg) 5%, transparent); }
+.trend .cat { font-size:.75rem; color:var(--muted); }
+.trend .name { font-weight:700; }
+.card { border-bottom:1px solid var(--border); padding:16px; }
+.card .meta { font-size:.85rem; color:var(--muted); }
+.card .title { margin:6px 0 10px; }
+.card img, .card video { width:100%; max-height:480px; object-fit:contain; background:#000; border-radius:12px; }
+.actions { display:flex; gap:4px; margin-top:8px; }
+.act { background:none; border:none; color:var(--muted); padding:8px 10px; border-radius:9999px; font-size:.85rem; }
+.act:hover { background:var(--elev); }
+.act.on { color:var(--accent); }
+.loading { text-align:center; padding:40px; color:var(--muted); }
+.spinner { width:28px; height:28px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; margin:0 auto 10px; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.empty { padding:40px 20px; text-align:center; color:var(--muted); }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:12px; }
+.grid figure { background:var(--elev); border-radius:12px; overflow:hidden; margin:0; }
+.grid img { width:100%; aspect-ratio:1; object-fit:cover; }
+.grid figcaption { padding:8px; font-size:.75rem; }
+.settings { padding:16px; }
+.settings label { display:block; margin:12px 0 4px; font-size:.9rem; }
+.settings input, .settings select { width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); background:var(--elev); color:var(--fg); }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.chip { padding:6px 12px; border-radius:9999px; border:none; background:var(--elev); color:var(--muted); font-size:.8rem; }
+.chip.on { background:var(--accent); color:#fff; }
+.toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--fg); color:var(--bg); padding:8px 16px; border-radius:9999px; font-size:.9rem; z-index:50; }
+.mobile-nav { display:none; }
+@media (max-width:900px) {
+  .right { display:none; }
+  .sidebar { width:72px; }
+  .nav-item span:not(.icon), .logo, .post-btn { display:none; }
+  .nav-item { justify-content:center; padding:12px; }
+}
+@media (max-width:560px) {
+  .sidebar { display:none; }
+  .main { border:none; max-width:none; height:calc(100vh - 56px); }
+  .mobile-nav { display:flex; position:fixed; bottom:0; left:0; right:0; background:var(--bg); border-top:1px solid var(--border); z-index:20; height:56px; }
+  .mobile-nav button { flex:1; background:none; border:none; color:var(--muted); padding:10px 4px; font-size:11px; }
+  .mobile-nav button.on { color:var(--accent); }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="logo">Meme<span>tok</span></div>
+    <div class="nav-item active" data-view="home"><span class="icon">🏠</span><span>Home</span></div>
+    <div class="nav-item" data-view="memes"><span class="icon">😂</span><span>Memes</span></div>
+    <div class="nav-item" data-view="saved"><span class="icon">🔖</span><span>Saved</span></div>
+    <div class="nav-item" data-view="likes"><span class="icon">❤️</span><span>Likes</span></div>
+    <div class="nav-item" data-view="settings"><span class="icon">⚙️</span><span>Settings</span></div>
+    <button class="post-btn" id="new-btn">New memes</button>
+  </aside>
+  <main class="main">
+    <div class="header">
+      <h2 id="title">Home</h2>
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-sort="hot">Hot</button>
+        <button class="tab" data-sort="new">New</button>
+        <button class="tab" data-sort="top">Top</button>
+      </div>
+    </div>
+    <div id="feed"></div>
+  </main>
+  <aside class="right">
+    <div class="search"><input id="search" type="text" placeholder="Search memes or a subreddit"></div>
+    <div class="trends">
+      <h3>What's happening</h3>
+      <div class="trend" data-sub="memes"><div class="cat">Board</div><div class="name">r/memes</div></div>
+      <div class="trend" data-sub="dankmemes"><div class="cat">Board</div><div class="name">r/dankmemes</div></div>
+      <div class="trend" data-sub="me_irl"><div class="cat">Board</div><div class="name">r/me_irl</div></div>
+      <div class="trend" data-sub="wholesomememes"><div class="cat">Board</div><div class="name">r/wholesomememes</div></div>
+    </div>
+  </aside>
+</div>
+<nav class="mobile-nav">
+  <button data-view="home" class="on">Home</button>
+  <button data-view="memes">Memes</button>
+  <button data-view="saved">Saved</button>
+  <button data-view="likes">Likes</button>
+  <button data-view="settings">Settings</button>
+</nav>
+<div class="toast" id="toast" hidden></div>
+<script>
+const SUBS = ['memes','dankmemes','me_irl','wholesomememes','funny','AdviceAnimals','PrequelMemes','HistoryMemes','ProgrammerHumor','MadeMeSmile','wholesomegifs','comics','starterpacks','cleanmemes'];
+const KEY = 'memetok-html';
+const state = Object.assign({
+  theme:'dark', view:'home', sort:'hot', subs:[...SUBS],
+  likes:{}, saves:{}, name:'You'
+}, JSON.parse(localStorage.getItem(KEY) || '{}'));
+function save() { localStorage.setItem(KEY, JSON.stringify({ theme:state.theme, sort:state.sort, subs:state.subs, likes:state.likes, saves:state.saves, name:state.name })); }
+function toast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.hidden=false; setTimeout(()=>t.hidden=true, 1800); }
+document.documentElement.dataset.theme = state.theme;
+
+let seen = new Set();
+let loading = false;
+let memes = [];
+
+function rand(a){ return a[Math.floor(Math.random()*a.length)]; }
+function kind(url){ const u=url.toLowerCase(); if(/\.(mp4|webm)/.test(u)||u.includes('v.redd.it')) return 'video'; if(/\.gif/.test(u)) return 'gif'; return 'image'; }
+
+async function fetchBatch() {
+  const sub = rand(state.subs.length ? state.subs : ['memes']);
+  const urls = [
+    `https://meme-api.com/gimme/${sub}/8`,
+    `https://proxy.cors.dev/https://meme-api.com/gimme/${sub}/8`
+  ];
+  for (const url of urls) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const list = (data.memes || [data]).filter(m => m && m.url && !m.nsfw);
+      const fresh = list.filter(m => !seen.has(m.url)).map(m => ({
+        id: m.postLink || m.url, url:m.url, title:m.title||'', subreddit:m.subreddit||sub,
+        postLink:m.postLink||m.url, score:m.ups||0, media:kind(m.url)
+      }));
+      fresh.forEach(m => seen.add(m.url));
+      if (state.sort==='top') fresh.sort((a,b)=>b.score-a.score);
+      if (state.sort==='new') fresh.sort((a,b)=>a.score-b.score);
+      return fresh;
+    } catch {}
+  }
+  return [];
+}
+
+function cardHTML(m) {
+  const liked = !!state.likes[m.id];
+  const saved = !!state.saves[m.id];
+  if (state.view === 'memes') {
+    const media = m.media==='video'
+      ? `<video src="${m.url}" autoplay muted loop playsinline></video>`
+      : `<img src="${m.url}" alt="">`;
+    return `<article class="tt" data-id="${m.id}" data-dbl="${m.id}">
+      ${media}
+      <div class="info"><div class="who">r/${m.subreddit}</div><div class="cap">${escapeHtml(m.title)}</div></div>
+      <div class="side">
+        <button class="${liked?'on':''}" data-like="${m.id}">${liked?'❤️':'🤍'}</button>
+        <button class="${saved?'on':''}" data-save="${m.id}">🔖</button>
+        <button data-share="${m.postLink}">↗️</button>
+      </div>
+    </article>`;
+  }
+  const media = m.media==='video'
+    ? `<video src="${m.url}" autoplay muted loop playsinline></video>`
+    : `<img src="${m.url}" alt="" onerror="this.style.opacity=.4">`;
+  return `<article class="card" data-id="${m.id}">
+    <div class="meta">r/${m.subreddit} · ${m.score} upvotes</div>
+    <div class="title">${escapeHtml(m.title)}</div>
+    ${media}
+    <div class="actions">
+      <button class="act ${liked?'on':''}" data-like="${m.id}">${liked?'❤️':'🤍'} Like</button>
+      <button class="act ${saved?'on':''}" data-save="${m.id}">🔖 Save</button>
+      <button class="act" data-share="${m.postLink}">↗️ Share</button>
+    </div>
+  </article>`;
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function render() {
+  const feed = document.getElementById('feed');
+  const keep = feed.scrollTop;
+  document.getElementById('title').textContent = state.view==='memes' ? 'Memes' : (state.view[0].toUpperCase()+state.view.slice(1));
+  document.querySelector('.header').style.display = state.view==='memes' ? 'none' : '';
+  document.querySelectorAll('.nav-item, .mobile-nav button').forEach(el => {
+    el.classList.toggle('active', el.dataset.view===state.view);
+    el.classList.toggle('on', el.dataset.view===state.view);
+  });
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.sort===state.sort));
+  feed.classList.toggle('snap', state.view==='memes');
+  if (state.view==='settings') { renderSettings(feed); return; }
+  if (state.view==='likes') {
+    const list = Object.values(state.likes);
+    feed.innerHTML = list.length ? `<div class="grid">${list.map(m=>`<figure><img src="${m.url}" alt=""><figcaption>${escapeHtml(m.title)}</figcaption></figure>`).join('')}</div>` : '<div class="empty">No likes yet. Tap the heart on a meme.</div>';
+    return;
+  }
+  if (state.view==='saved') {
+    const list = Object.values(state.saves);
+    feed.innerHTML = list.length ? list.map(cardHTML).join('') : '<div class="empty">Nothing saved yet.</div>';
+    return;
+  }
+  feed.innerHTML = memes.map(cardHTML).join('') || '<div class="loading"><div class="spinner"></div>Loading memes…</div>';
+  if (state.view==='memes') {
+    const h = feed.clientHeight;
+    feed.querySelectorAll('.tt').forEach(el => { el.style.height = h + 'px'; });
+  }
+  feed.scrollTop = keep;
+}
+
+function renderSettings(feed) {
+  feed.innerHTML = `<div class="settings">
+    <label>Theme</label>
+    <button class="tab" id="theme-btn">${state.theme==='dark'?'Switch to light':'Switch to dark'}</button>
+    <label>Boards in your feed</label>
+    <div class="chips" id="chips">${SUBS.map(s=>`<button class="chip ${state.subs.includes(s)?'on':''}" data-sub="${s}">r/${s}</button>`).join('')}</div>
+    <p style="margin-top:16px"><button class="tab" id="export">Export likes & saves</button>
+    <button class="tab" id="clear" style="margin-left:8px">Clear data</button></p>
+  </div>`;
+  document.getElementById('theme-btn').onclick = () => {
+    state.theme = state.theme==='dark'?'light':'dark';
+    document.documentElement.dataset.theme = state.theme;
+    save(); render();
+  };
+  document.querySelectorAll('#chips .chip').forEach(c => c.onclick = () => {
+    const s = c.dataset.sub;
+    state.subs = state.subs.includes(s) ? state.subs.filter(x=>x!==s) : [...state.subs, s];
+    if (!state.subs.length) state.subs=['memes'];
+    save(); render();
+  });
+  document.getElementById('export').onclick = () => {
+    const blob = new Blob([JSON.stringify({likes:state.likes,saves:state.saves},null,2)], {type:'application/json'});
+    const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='memetok.json'; a.click();
+  };
+  document.getElementById('clear').onclick = () => {
+    state.likes={}; state.saves={}; save(); toast('Cleared'); render();
+  };
+}
+
+async function loadMore(reset=false) {
+  if (loading) return;
+  loading = true;
+  if (reset) { memes=[]; seen.clear(); render(); }
+  const batch = await fetchBatch();
+  memes.push(...batch);
+  loading = false;
+  if (state.view==='home' || state.view==='memes') render();
+  if (!batch.length && !memes.length) document.getElementById('feed').innerHTML = '<div class="empty">Could not load memes. Try again.</div>';
+}
+
+document.getElementById('feed').addEventListener('click', async e => {
+  const like = e.target.closest('[data-like]');
+  const saveBtn = e.target.closest('[data-save]');
+  const share = e.target.closest('[data-share]');
+  const dbl = e.target.closest('[data-dbl]');
+  if (dbl && !like && !saveBtn && !share) {
+    const now = Date.now();
+    if (now - (dbl._last||0) < 300) {
+      const id = dbl.dataset.dbl;
+      const m = memes.find(x=>x.id===id);
+      if (m && !state.likes[id]) { state.likes[id]=m; save(); render(); }
+    }
+    dbl._last = now;
+  }
+  if (like) {
+    const id = like.dataset.like;
+    const m = memes.find(x=>x.id===id) || state.likes[id] || state.saves[id];
+    if (!m) return;
+    if (state.likes[id]) delete state.likes[id]; else state.likes[id]=m;
+    save(); render();
+  }
+  if (saveBtn) {
+    const id = saveBtn.dataset.save;
+    const m = memes.find(x=>x.id===id) || state.saves[id] || state.likes[id];
+    if (!m) return;
+    if (state.saves[id]) delete state.saves[id]; else state.saves[id]=m;
+    save(); render();
+  }
+  if (share) {
+    const url = share.dataset.share;
+    try { await navigator.clipboard.writeText(url); toast('Link copied'); }
+    catch { toast('Could not copy'); }
+  }
+});
+
+document.querySelectorAll('[data-view]').forEach(el => el.addEventListener('click', () => {
+  state.view = el.dataset.view;
+  document.getElementById('feed').scrollTop = 0;
+  if ((state.view==='home'||state.view==='memes') && !memes.length) loadMore();
+  else render();
+}));
+window.addEventListener('resize', () => {
+  if (state.view!=='memes') return;
+  const f = document.getElementById('feed');
+  const h = f.clientHeight;
+  f.querySelectorAll('.tt').forEach(el => { el.style.height = h + 'px'; });
+});
+document.querySelectorAll('.tab[data-sort]').forEach(t => t.addEventListener('click', () => {
+  state.sort = t.dataset.sort; save(); loadMore(true);
+}));
+document.getElementById('new-btn').onclick = () => { state.view='memes'; loadMore(true); };
+document.getElementById('search').addEventListener('keydown', e => {
+  if (e.key!=='Enter') return;
+  const q = e.target.value.trim().replace(/^#/,'');
+  if (!q) return;
+  state.view='memes';
+  loadFrom(q);
+});
+document.querySelectorAll('.trend').forEach(t => t.addEventListener('click', () => {
+  state.view='memes';
+  loadFrom(t.dataset.sub);
+}));
+async function loadFrom(sub) {
+  const prev = state.subs;
+  state.subs = [sub];
+  await loadMore(true);
+  state.subs = prev;
+}
+document.getElementById('feed').addEventListener('scroll', () => {
+  if (state.view!=='home' && state.view!=='memes') return;
+  const f = document.getElementById('feed');
+  if (f.scrollTop + f.clientHeight > f.scrollHeight - 400) loadMore();
+});
+
+loadMore();
+</script>
+</body>
+</html>
+
